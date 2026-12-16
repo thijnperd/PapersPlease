@@ -3,10 +3,10 @@
 **A literature crawler built for AI agents: it reads the paper before it hands you a link.**
 
 <p align="center">
-  <img src="docs/mascot.png" width="230" alt="The PapersPlease mascot: a blue blob character in a police cap, holding up a golden sign." />
+  <img src="docs/mascot.png" width="230" alt="Little Pierre, the PapersPlease mascot: a blue blob character in a police cap, holding up a golden sign." />
 </p>
 
-<p align="center"><em>The PapersPlease mascot: here to make sure the papers match your question.</em></p>
+<p align="center"><em>Little Pierre, the PapersPlease mascot: here to make sure the papers match your question.</em></p>
 
 The original [SciHub-crawler](https://github.com/shengdong00/SciHub-crawler) takes a
 spreadsheet of DOIs and clicks a Chrome button 800 times. That still leaves the hard part
@@ -550,7 +550,7 @@ papersplease/
 tests/           # 224 unittest/integration cases, no network required
 docs/
   examples/      # refs.txt and an MCP stdio session you can run
-  mascot.png     # the PapersPlease mascot, for the README
+  mascot.png     # Little Pierre, the PapersPlease mascot, for the README
   screenshots/   # terminal screenshots of 0.6.0 in action
 ```
 
