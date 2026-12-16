@@ -682,7 +682,17 @@ def main(argv: list[str] | None = None) -> int:
             return run_tui(settings=Settings.from_env())
         parser.print_help()
         return 0
-    args = parser.parse_args(argv)
+    if argv[0] == "check":
+        # argparse drops trailing positionals (the input file or "-") when
+        # options sit between them and the intent, so pick them up explicitly.
+        args, extra = parser.parse_known_args(argv)
+        if extra:
+            if all(token == "-" or not token.startswith("-") for token in extra):
+                args.intent.extend(extra)
+            else:
+                parser.error("unrecognized arguments: " + " ".join(extra))
+    else:
+        args = parser.parse_args(argv)
     if not args.command:
         parser.print_help()
         return 0
