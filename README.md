@@ -112,7 +112,9 @@ run `papersplease` with no arguments, `papersplease tui`, or `papersplease find 
 
 `--out` writes plain, 96-column text. The same renderer drives `explain`, `check`, `read`,
 `providers`, `mirrors` and `download`, so the layout does not change from command to command.
-`papersplease --help` ends with runnable examples.
+`papersplease --help` shows the mascot, groups the commands by task, and lists one runnable
+example per command. `papersplease mascot` shows Police Little Pierre on his own, rendered
+from `docs/mascot.png` as true-colour half blocks (with plain and ASCII fallbacks).
 
 ### Screenshots
 
@@ -543,11 +545,12 @@ papersplease/
   resolver.py    # OA links, Sci-Hub mirrors, health probing, downloads
   pipeline.py    # search -> merge -> read -> screen -> rank -> resolve, plus explain_intent
   ui.py          # ANSI theme, VT console setup, LivePanel, ANSI-safe truncation
+  mascot.py      # Police Little Pierre from docs/mascot.png as true-colour half blocks
   tui.py         # interactive in-place alternate-screen terminal UI
   render.py      # terminal and Markdown reports
   cli.py         # the `papersplease` command
   mcp_server.py  # zero-dependency MCP stdio server
-tests/           # 224 unittest/integration cases, no network required
+tests/           # 236 unittest/integration cases, no network required
 docs/
   examples/      # refs.txt and an MCP stdio session you can run
   mascot.png     # Police Little Pierre, the PapersPlease mascot, for the README
@@ -564,7 +567,7 @@ python -m pytest -q
 python -m unittest discover -s tests
 ```
 
-224 tests, no network. They cover facet parsing, causal direction extraction, domain sense
+236 tests, no network. They cover facet parsing, mascot rendering and help, causal direction extraction, domain sense
 disambiguation, the negation rules above, date handling, specificity and bucket-first ranking,
 source query formatting and payload parsing with recorded fixtures, batched abstract enrichment,
 de-duplication across multiple DOIs sharing a title, preprint vs. journal merge precedence,
@@ -587,7 +590,7 @@ Verified in the environment this was built in:
 * MCP & Windows pipes (`0.7.0`): verified real subprocess `cp1252` stdio CLI/MCP UTF-8
   piping, redirected `papersplease explain ... > file.txt`, JSON-RPC recovery on
   `"params": [1]` and empty batches, plus official `mcp` client round-trips.
-* Packaging & tests: `ruff` (`All checks passed!`) and all 224 unit/integration tests pass
+* Packaging & tests: `ruff` (`All checks passed!`) and all 236 unit/integration tests pass
   offline (`pytest` and `unittest`).
 
 Not verified here, and reported as a limitation rather than a pass:

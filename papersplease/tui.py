@@ -23,6 +23,7 @@ from typing import Any, TextIO
 
 from . import __version__, export, ui
 from .config import Settings
+from .mascot import WELCOME_COLUMNS, render_mascot
 from .pipeline import Finding, Report, explain_intent, find, read_one
 from .render import render_explain, render_markdown, render_mirrors, render_providers
 from .resolver import access_for, download_best, filename_for, mirror_health
@@ -1270,6 +1271,39 @@ class TuiApp:
         card.append(box_row(""))
         card.append(box_row(t.dim(footer)))
         card.append(t.dim(bl + h * (box_w - 2) + br))
+
+        gap = 2
+        art_lines: list[str] = []
+        if cols >= box_w + gap + WELCOME_COLUMNS + 2 and height >= 10:
+            art = render_mascot(
+                color=t.enabled,
+                unicode=t.unicode,
+                columns=WELCOME_COLUMNS,
+                width=cols,
+            )
+            art_lines = art.splitlines()
+        if art_lines:
+            combined_h = max(len(card), len(art_lines))
+            total_w = WELCOME_COLUMNS + gap + box_w
+            pad_top = max(0, (height - combined_h) // 2)
+            pad_left = " " * max(0, (cols - total_w) // 2)
+            art_off = (combined_h - len(art_lines)) // 2
+            card_off = (combined_h - len(card)) // 2
+            lines: list[str] = []
+            for index in range(combined_h):
+                art_line = (
+                    art_lines[index - art_off]
+                    if art_off <= index < art_off + len(art_lines)
+                    else ""
+                )
+                card_line = card[index - card_off] if card_off <= index < card_off + len(card) else ""
+                left = (
+                    _pad_visible(art_line, WELCOME_COLUMNS, unicode=t.unicode)
+                    if art_line
+                    else " " * WELCOME_COLUMNS
+                )
+                lines.append(pad_left + left + " " * gap + card_line)
+            return [""] * pad_top + lines
 
         pad_top = max(0, (height - len(card)) // 2)
         pad_left = " " * max(0, (cols - box_w) // 2)

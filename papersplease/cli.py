@@ -21,7 +21,7 @@ import sys
 from pathlib import Path
 
 from . import __version__, export, ui
-from .mascot import render_mascot
+from .mascot import HELP_COLUMNS, LARGE_COLUMNS, MASCOT_NAME, render_mascot
 from .config import Settings
 from .filters import TYPES as PAPER_TYPES
 from .intent import parse_intent
@@ -39,7 +39,45 @@ from .render import (
 from .resolver import access_for, download_best, filename_for, mirror_health
 from .sources import SOURCE_INFO, arxiv_id, fetch_by_arxiv, fetch_by_doi, resolve_identifier
 
-_COMMANDS = {"find", "check", "read", "download", "explain", "providers", "mirrors", "tui", "mcp"}
+_COMMANDS = {"find", "check", "read", "download", "explain", "providers", "mirrors", "tui", "mascot", "mcp"}
+
+_HELP_GROUPS = (
+    (
+        "search and screen",
+        (
+            ("find", "search, read, screen and link papers for an intent",
+             'papersplease find "muscle strength in older adults since 2015"'),
+            ("check", "screen a list of DOIs or titles you already have",
+             'papersplease check "muscle strength in older adults" refs.txt'),
+            ("explain", "show how an intent is parsed (offline, no network)",
+             'papersplease explain "sets and frequency for hypertrophy"'),
+        ),
+    ),
+    (
+        "read and fetch",
+        (
+            ("read", "read one paper by DOI, arXiv id, URL or title",
+             "papersplease read 10.1038/s41586-020-2649-2 --deep"),
+            ("download", "download PDFs for DOIs, arXiv ids or URLs",
+             "papersplease download 10.1038/s41586-020-2649-2 -d papers/"),
+        ),
+    ),
+    (
+        "inspect and interact",
+        (
+            ("providers", "list search sources and their setup", "papersplease providers"),
+            ("mirrors", "report Sci-Hub mirror health", "papersplease mirrors"),
+            ("tui", "launch the interactive terminal UI", "papersplease tui"),
+            ("mascot", "show Police Little Pierre, the mascot", "papersplease mascot"),
+        ),
+    ),
+    (
+        "for AI agents",
+        (
+            ("mcp", "run the MCP server on stdio", "papersplease mcp"),
+        ),
+    ),
+)
 
 
 def _configure_stdio() -> None:
@@ -98,18 +136,39 @@ def _add_common(
 
 
 class _CliParser(argparse.ArgumentParser):
-    """Argument parser that shows the mascot above the top-level help text."""
+    """Argument parser that gives the top-level help the mascot and command groups."""
 
     def __init__(self, *args, show_mascot: bool = False, **kwargs) -> None:
         self._show_mascot = show_mascot
         super().__init__(*args, **kwargs)
 
     def format_help(self) -> str:
-        text = super().format_help()
         if not self._show_mascot:
-            return text
-        art = render_mascot(width=shutil.get_terminal_size((96, 24)).columns)
-        return f"{art}\n\n{text}" if art else text
+            return super().format_help()
+        width = shutil.get_terminal_size((96, 24)).columns
+        art = render_mascot(columns=HELP_COLUMNS, width=width)
+        lines: list[str] = []
+        if art:
+            lines.extend(art.splitlines())
+            lines.append("")
+        lines.append(self.format_usage().rstrip())
+        lines.append("")
+        lines.append("Search the literature, read it, screen it for scope, and get the PDF links.")
+        lines.append(f"{MASCOT_NAME} is the PapersPlease mascot.")
+        lines.append("He checks that the papers match your question.")
+        lines.append("")
+        for title, entries in _HELP_GROUPS:
+            lines.append(f"{title}:")
+            for name, summary, example in entries:
+                lines.append(f"  {name:<9}  {summary}")
+                lines.append(f"{'':13}{example}")
+            lines.append("")
+        lines.append("options:")
+        lines.append("  -h, --help   show this help message and exit")
+        lines.append("  --version    show program's version number and exit")
+        lines.append("")
+        lines.append("Run 'papersplease COMMAND --help' for the options of one command.")
+        return "\n".join(lines) + "\n"
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -118,17 +177,9 @@ def build_parser() -> argparse.ArgumentParser:
         description="Search the literature, read it, screen it for scope, and get the PDF links.",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         show_mascot=True,
-        epilog=(
-            "examples:\n"
-            "  papersplease find \"muscle strength in older adults since 2015\"\n"
-            "  papersplease check \"muscle strength in older adults\" refs.txt\n"
-            "  papersplease explain \"sets and frequency for hypertrophy\"\n"
-            "  papersplease download 10.7717/peerj.12958 2401.12345 -d papers/\n"
-            "  papersplease mcp\n"
-        ),
     )
     parser.add_argument("--version", action="version", version=f"papersplease {__version__}")
-    sub = parser.add_subparsers(dest="command")
+    sub = parser.add_subparsers(dest="command", metavar="COMMAND")
 
     find_p = sub.add_parser(
         "find",
@@ -230,6 +281,7 @@ def build_parser() -> argparse.ArgumentParser:
     tui_p = sub.add_parser("tui", help="launch the interactive in-place terminal UI")
     tui_p.add_argument("intent", nargs="*", help="optional starting research intent")
 
+    sub.add_parser("mascot", help="show Police Little Pierre, the PapersPlease mascot")
     sub.add_parser("mcp", help="run the MCP server on stdio (for AI agents)")
     return parser
 
@@ -576,6 +628,26 @@ def _cmd_tui(args: argparse.Namespace) -> int:
     return run_tui(settings=Settings.from_env(), initial_intent=intent)
 
 
+def _cmd_mascot(_: argparse.Namespace) -> int:
+    width = shutil.get_terminal_size((96, 24)).columns
+    theme = ui.Theme.auto(sys.stdout)
+    columns = min(LARGE_COLUMNS, max(0, width - 2))
+    art = render_mascot(columns=columns, width=width) if columns >= 16 else ""
+    lines: list[str] = []
+    if art:
+        lines.append(art)
+        lines.append("")
+    lines.append(
+        theme.paint(MASCOT_NAME, "bold", "cyan")
+        + theme.dim(f"  {theme.sep}  the PapersPlease mascot")
+    )
+    caption = "A police-themed Little Pierre from thijnperd. He checks that the papers match your question."
+    for line in ui.wrap(caption, max(20, min(width, 80))):
+        lines.append(theme.dim(line))
+    print("\n".join(lines))
+    return 0
+
+
 def _cmd_mcp(_: argparse.Namespace) -> int:
     from .mcp_server import serve
 
@@ -591,6 +663,7 @@ HANDLERS = {
     "providers": _cmd_providers,
     "mirrors": _cmd_mirrors,
     "tui": _cmd_tui,
+    "mascot": _cmd_mascot,
     "mcp": _cmd_mcp,
 }
 
