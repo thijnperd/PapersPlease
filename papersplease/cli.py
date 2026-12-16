@@ -16,10 +16,12 @@ import argparse
 import json
 import math
 import os
+import shutil
 import sys
 from pathlib import Path
 
 from . import __version__, export, ui
+from .mascot import render_mascot
 from .config import Settings
 from .filters import TYPES as PAPER_TYPES
 from .intent import parse_intent
@@ -95,11 +97,27 @@ def _add_common(
     output.add_argument("--out", help="write the report to this file")
 
 
+class _CliParser(argparse.ArgumentParser):
+    """Argument parser that shows the mascot above the top-level help text."""
+
+    def __init__(self, *args, show_mascot: bool = False, **kwargs) -> None:
+        self._show_mascot = show_mascot
+        super().__init__(*args, **kwargs)
+
+    def format_help(self) -> str:
+        text = super().format_help()
+        if not self._show_mascot:
+            return text
+        art = render_mascot(width=shutil.get_terminal_size((96, 24)).columns)
+        return f"{art}\n\n{text}" if art else text
+
+
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
+    parser = _CliParser(
         prog="papersplease",
         description="Search the literature, read it, screen it for scope, and get the PDF links.",
         formatter_class=argparse.RawDescriptionHelpFormatter,
+        show_mascot=True,
         epilog=(
             "examples:\n"
             "  papersplease find \"muscle strength in older adults since 2015\"\n"
