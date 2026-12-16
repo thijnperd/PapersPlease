@@ -31,6 +31,9 @@ papersplease = "papersplease.cli:main"
 [tool.setuptools.packages.find]
 include = ["papersplease*"]
 
+[tool.setuptools.package-data]
+papersplease = ["*.png"]
+
 [tool.ruff]
 line-length = 110
 target-version = "py310"
