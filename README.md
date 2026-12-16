@@ -2,6 +2,12 @@
 
 **A literature crawler built for AI agents: it reads the paper before it hands you a link.**
 
+<p align="center">
+  <img src="docs/mascot.png" width="230" alt="The PapersPlease mascot: a friendly desk officer in a blue cap holding a stack of papers." />
+</p>
+
+<p align="center"><em>The desk officer: friendly, and only here to check that the paperwork matches the question.</em></p>
+
 The original [SciHub-crawler](https://github.com/shengdong00/SciHub-crawler) takes a
 spreadsheet of DOIs and clicks a Chrome button 800 times. That still leaves the hard part
 to you: deciding *which* papers are actually about what you asked for, and then finding a
@@ -544,6 +550,7 @@ papersplease/
 tests/           # 224 unittest/integration cases, no network required
 docs/
   examples/      # refs.txt and an MCP stdio session you can run
+  mascot.png     # the desk officer, for the README
   screenshots/   # terminal screenshots of 0.6.0 in action
 ```
 
