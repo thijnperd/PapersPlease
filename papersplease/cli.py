@@ -13,31 +13,55 @@ A small set of commands for humans, plus `mcp` for agents:
 from __future__ import annotations
 
 import argparse
+import importlib
 import json
 import math
 import os
 import shutil
 import sys
-from pathlib import Path
 
-from . import __version__, export, ui
+from . import __version__, ui
+from .constants import FORMATS, PAPER_TYPES
 from .mascot import HELP_COLUMNS, LARGE_COLUMNS, MASCOT_NAME, render_mascot
-from .config import Settings
-from .filters import TYPES as PAPER_TYPES
-from .intent import parse_intent
-from .models import Paper
-from .pipeline import Report, explain_intent, find, read_one, screen_only
-from .render import (
-    render_downloads,
-    render_explain,
-    render_markdown,
-    render_mirrors,
-    render_providers,
-    render_read,
-    render_text,
-)
-from .resolver import access_for, download_best, filename_for, mirror_health
-from .sources import SOURCE_INFO, arxiv_id, fetch_by_arxiv, fetch_by_doi, resolve_identifier
+
+# Loaded on first use: importing the pipeline pulls in urllib, http.client and
+# email, which costs about a third of a second on every CLI start.
+_LAZY_NAMES = {
+    "Settings": (".config", "Settings"),
+    "parse_intent": (".intent", "parse_intent"),
+    "Paper": (".models", "Paper"),
+    "Report": (".pipeline", "Report"),
+    "explain_intent": (".pipeline", "explain_intent"),
+    "find": (".pipeline", "find"),
+    "read_one": (".pipeline", "read_one"),
+    "screen_only": (".pipeline", "screen_only"),
+    "render_downloads": (".render", "render_downloads"),
+    "render_explain": (".render", "render_explain"),
+    "render_markdown": (".render", "render_markdown"),
+    "render_mirrors": (".render", "render_mirrors"),
+    "render_providers": (".render", "render_providers"),
+    "render_read": (".render", "render_read"),
+    "render_text": (".render", "render_text"),
+    "access_for": (".resolver", "access_for"),
+    "download_best": (".resolver", "download_best"),
+    "filename_for": (".resolver", "filename_for"),
+    "mirror_health": (".resolver", "mirror_health"),
+    "SOURCE_INFO": (".constants", "SOURCE_INFO"),
+    "arxiv_id": (".sources", "arxiv_id"),
+    "fetch_by_arxiv": (".sources", "fetch_by_arxiv"),
+    "fetch_by_doi": (".sources", "fetch_by_doi"),
+    "resolve_identifier": (".sources", "resolve_identifier"),
+}
+
+
+def __getattr__(name: str):
+    target = _LAZY_NAMES.get(name)
+    if target is None or target[0] is None:
+        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+    module_name, attr = target
+    value = getattr(importlib.import_module(module_name, __package__), attr)
+    globals()[name] = value
+    return value
 
 _COMMANDS = {"find", "check", "read", "download", "explain", "providers", "mirrors", "tui", "mascot", "mcp"}
 
@@ -244,7 +268,7 @@ def build_parser() -> argparse.ArgumentParser:
     output = find_p.add_argument_group("output")
     output.add_argument("-i", "--interactive", action="store_true",
                         help="open results in the interactive in-place terminal UI")
-    output.add_argument("--format", choices=export.FORMATS, help="output format (default: text)")
+    output.add_argument("--format", choices=FORMATS, help="output format (default: text)")
     output.add_argument("--md", action="store_true", help="Markdown report")
     output.add_argument("--include-rejected", action="store_true", help="list rejected papers in JSON")
     output.add_argument("--refresh", action="store_true", help="ignore cached verdicts and access lookups")
@@ -254,7 +278,7 @@ def build_parser() -> argparse.ArgumentParser:
     check_p.add_argument("intent", nargs="+", help="the research intent")
     check_p.add_argument("file", nargs="?", help="file with one DOI or title per line ('-' for stdin)")
     check_p.add_argument("--with-access", action="store_true", help="also resolve links")
-    check_p.add_argument("--format", choices=export.FORMATS, help="output format (default: text)")
+    check_p.add_argument("--format", choices=FORMATS, help="output format (default: text)")
     check_p.add_argument("--refresh", action="store_true", help="ignore cached verdicts")
     check_p.add_argument("--md", action="store_true")
     _add_common(check_p)
@@ -299,6 +323,8 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def _settings(args: argparse.Namespace) -> Settings:
+    from .config import Settings
+
     settings = Settings.from_env()
     if getattr(args, "min_scope", None) is not None:
         settings.min_scope = args.min_scope
@@ -321,6 +347,9 @@ def _exclude_list(args: argparse.Namespace) -> list[str]:
 
 def _output(cmd: argparse.Namespace, report) -> str:
     """Pick the renderer: explicit --format, then the legacy --json/--md."""
+    from . import export
+    from .render import render_markdown, render_text
+
     fmt = cmd.format or ("json" if getattr(cmd, "json", False) else "md" if getattr(cmd, "md", False) else "text")
     if fmt == "json":
         return json.dumps(
@@ -343,6 +372,8 @@ def _output(cmd: argparse.Namespace, report) -> str:
 
 
 def _cmd_find(args: argparse.Namespace) -> int:
+    from pathlib import Path
+
     settings = _settings(args)
     intent = " ".join(args.intent)
     sources = [s.strip() for s in args.sources.split(",")] if args.sources else None
@@ -384,8 +415,12 @@ def _cmd_find(args: argparse.Namespace) -> int:
 
         return run_tui(settings=settings, initial_intent=intent, find_kwargs=find_kwargs)
 
+    find_fn = globals().get("find")
+    if find_fn is None:
+        from .pipeline import find as find_fn
+
     with ui.live_panel("live pipeline", f'"{intent}"') as panel:
-        report = find(
+        report = find_fn(
             intent,
             settings=settings,
             on_progress=panel.event,
@@ -393,7 +428,7 @@ def _cmd_find(args: argparse.Namespace) -> int:
         )
 
     if args.download:
-        from .resolver import download_any
+        from .resolver import download_any, filename_for
 
         target_dir = Path(args.download).expanduser()
         target_dir.mkdir(parents=True, exist_ok=True)
@@ -416,6 +451,8 @@ def _cmd_find(args: argparse.Namespace) -> int:
 
 
 def _read_targets(raw: str | None) -> list[str]:
+    from pathlib import Path
+
     raw = raw or "-"
     if raw == "-":
         text = sys.stdin.read()
@@ -444,6 +481,15 @@ def _read_targets(raw: str | None) -> list[str]:
 
 
 def _cmd_check(args: argparse.Namespace) -> int:
+    from pathlib import Path
+
+    from . import export
+    from .intent import parse_intent
+    from .models import Paper
+    from .pipeline import Report, screen_only
+    from .render import render_markdown, render_text
+    from .sources import arxiv_id, fetch_by_arxiv, fetch_by_doi
+
     settings = _settings(args)
     parts = list(args.intent)
     file_arg = args.file
@@ -510,6 +556,11 @@ def _cmd_check(args: argparse.Namespace) -> int:
 
 
 def _cmd_read(args: argparse.Namespace) -> int:
+    from .config import Settings
+    from .pipeline import read_one
+    from .render import render_read
+    from .resolver import access_for
+
     settings = Settings.from_env()
     target = " ".join(args.target)
     with ui.progress("resolving and reading"):
@@ -541,6 +592,13 @@ def _cmd_read(args: argparse.Namespace) -> int:
 
 
 def _cmd_download(args: argparse.Namespace) -> int:
+    from pathlib import Path
+
+    from .config import Settings
+    from .render import render_downloads
+    from .resolver import access_for, download_best, filename_for
+    from .sources import resolve_identifier
+
     settings = Settings.from_env()
     target_dir = Path(args.directory).expanduser()
     target_dir.mkdir(parents=True, exist_ok=True)
@@ -576,6 +634,10 @@ def _cmd_download(args: argparse.Namespace) -> int:
 
 
 def _cmd_providers(args: argparse.Namespace) -> int:
+    from .config import Settings
+    from .constants import SOURCE_INFO
+    from .render import render_providers
+
     settings = Settings.from_env()
     rows = []
     for name, info in SOURCE_INFO.items():
@@ -598,6 +660,11 @@ def _cmd_providers(args: argparse.Namespace) -> int:
 
 
 def _cmd_explain(args: argparse.Namespace) -> int:
+    from pathlib import Path
+
+    from .pipeline import explain_intent
+    from .render import render_explain
+
     settings = _settings(args)
     payload = explain_intent(
         " ".join(args.intent),
@@ -620,6 +687,10 @@ def _cmd_explain(args: argparse.Namespace) -> int:
 
 
 def _cmd_mirrors(args: argparse.Namespace) -> int:
+    from .config import Settings
+    from .render import render_mirrors
+    from .resolver import mirror_health
+
     settings = Settings.from_env()
     with ui.progress("probing mirrors"):
         statuses = mirror_health(settings, force=args.refresh)
@@ -631,6 +702,7 @@ def _cmd_mirrors(args: argparse.Namespace) -> int:
 
 
 def _cmd_tui(args: argparse.Namespace) -> int:
+    from .config import Settings
     from .tui import run_tui
 
     if not ui.vt_enabled(sys.stdout) or not getattr(sys.stdin, "isatty", lambda: False)():

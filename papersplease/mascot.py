@@ -8,11 +8,11 @@ shaded Unicode blocks, and ``PAPERSPLEASE_ASCII`` switches to pure ASCII.
 
 from __future__ import annotations
 
+import os
 import struct
 import zlib
 from functools import lru_cache
-from pathlib import Path
-from typing import TextIO
+from io import TextIOBase
 
 from . import ui
 
@@ -21,8 +21,9 @@ HELP_COLUMNS = 26
 LARGE_COLUMNS = 44
 WELCOME_COLUMNS = 16
 
-_PACKAGE_PNG = Path(__file__).with_name("mascot.png")
-_DOCS_PNG = Path(__file__).resolve().parent.parent / "docs" / "mascot.png"
+_HERE = os.path.dirname(os.path.abspath(__file__))
+_PACKAGE_PNG = os.path.join(_HERE, "mascot.png")
+_DOCS_PNG = os.path.join(os.path.dirname(_HERE), "docs", "mascot.png")
 _ALPHA_CUTOFF = 0.45
 _ASCII_RAMP = " .:-=+*#%@"
 
@@ -34,7 +35,8 @@ Cell = tuple[Pixel, Pixel]
 def _asset_bytes() -> bytes:
     for path in (_DOCS_PNG, _PACKAGE_PNG):
         try:
-            return path.read_bytes()
+            with open(path, "rb") as handle:
+                return handle.read()
         except OSError:
             continue
     return b""
@@ -65,27 +67,53 @@ def _decode_png(data: bytes) -> tuple[int, int, bytes]:
     channels = {0: 1, 2: 3, 4: 2, 6: 4}[color_type]
     stride = width * channels
     raw = zlib.decompress(bytes(idat))
+    # Byte-wise addition mod 256 for the Up filter, done on the whole row as a
+    # big integer: keep the low 7 bits of each byte apart so no carry leaks
+    # into the next byte, then rebuild the top bit.
+    low_mask = int.from_bytes(b"\x7f" * stride, "big")
+    high_mask = int.from_bytes(b"\x80" * stride, "big")
     rows: list[bytes] = []
-    prev = bytearray(stride)
+    prev = bytes(stride)
     offset = 0
     for _ in range(height):
         filter_type = raw[offset]
         offset += 1
-        line = bytearray(raw[offset : offset + stride])
+        line = raw[offset : offset + stride]
         offset += stride
-        if filter_type == 1:
-            for x in range(channels, stride):
-                line[x] = (line[x] + line[x - channels]) & 255
+        if filter_type == 0:
+            row = line
+        elif filter_type == 1:
+            buf = bytearray(line)
+            if channels == 4:
+                r, g, b, a = line[0], line[1], line[2], line[3]
+                for x in range(4, stride, 4):
+                    r = (r + line[x]) & 255
+                    g = (g + line[x + 1]) & 255
+                    b = (b + line[x + 2]) & 255
+                    a = (a + line[x + 3]) & 255
+                    buf[x] = r
+                    buf[x + 1] = g
+                    buf[x + 2] = b
+                    buf[x + 3] = a
+            else:
+                for x in range(channels, stride):
+                    buf[x] = (buf[x] + buf[x - channels]) & 255
+            row = bytes(buf)
         elif filter_type == 2:
-            for x in range(stride):
-                line[x] = (line[x] + prev[x]) & 255
+            above = int.from_bytes(prev, "big")
+            delta = int.from_bytes(line, "big")
+            total = (above & low_mask) + (delta & low_mask)
+            row = ((total & low_mask) | ((above ^ delta ^ total) & high_mask)).to_bytes(stride, "big")
         elif filter_type == 3:
+            buf = bytearray(line)
             for x in range(stride):
-                left = line[x - channels] if x >= channels else 0
-                line[x] = (line[x] + ((left + prev[x]) >> 1)) & 255
+                left = buf[x - channels] if x >= channels else 0
+                buf[x] = (buf[x] + ((left + prev[x]) >> 1)) & 255
+            row = bytes(buf)
         elif filter_type == 4:
+            buf = bytearray(line)
             for x in range(stride):
-                left = line[x - channels] if x >= channels else 0
+                left = buf[x - channels] if x >= channels else 0
                 up = prev[x]
                 upper_left = prev[x - channels] if x >= channels else 0
                 estimate = left + up - upper_left
@@ -98,11 +126,12 @@ def _decode_png(data: bytes) -> tuple[int, int, bytes]:
                     predictor = up
                 else:
                     predictor = upper_left
-                line[x] = (line[x] + predictor) & 255
-        elif filter_type != 0:
+                buf[x] = (buf[x] + predictor) & 255
+            row = bytes(buf)
+        else:
             raise ValueError("bad PNG filter")
-        rows.append(bytes(line))
-        prev = line
+        rows.append(row)
+        prev = row
 
     if color_type == 6:
         return width, height, b"".join(rows)
@@ -144,28 +173,35 @@ def _cells(columns: int) -> list[list[Cell]] | None:
     if image is None or columns < 1:
         return None
     width, height, rgba = image
+    stride = width * 4
+    source_rows = [rgba[y * stride : (y + 1) * stride] for y in range(height)]
     pixel_rows = max(2, round(columns * height / width))
     if pixel_rows % 2:
         pixel_rows += 1
     pixels: list[list[Pixel]] = []
     for ty in range(pixel_rows):
         y0 = (ty * height) // pixel_rows
-        y1 = max(y0 + 1, ((ty + 1) * height) // pixel_rows)
+        y1 = min(height, max(y0 + 1, ((ty + 1) * height) // pixel_rows))
         row: list[Pixel] = []
         for tx in range(columns):
             x0 = (tx * width) // columns
-            x1 = max(x0 + 1, ((tx + 1) * width) // columns)
+            x1 = min(width, max(x0 + 1, ((tx + 1) * width) // columns))
             red = green = blue = visible = 0
-            for y in range(y0, min(y1, height)):
-                base = y * width * 4
-                for x in range(x0, min(x1, width)):
-                    index = base + x * 4
-                    if rgba[index + 3] >= 128:
-                        red += rgba[index]
-                        green += rgba[index + 1]
-                        blue += rgba[index + 2]
+            for y in range(y0, y1):
+                source = source_rows[y]
+                alpha = source[x0 * 4 + 3 : x1 * 4 : 4]
+                if not any(alpha):
+                    continue
+                reds = source[x0 * 4 : x1 * 4 : 4]
+                greens = source[x0 * 4 + 1 : x1 * 4 : 4]
+                blues = source[x0 * 4 + 2 : x1 * 4 : 4]
+                for vr, vg, vb, va in zip(reds, greens, blues, alpha):
+                    if va >= 128:
+                        red += vr
+                        green += vg
+                        blue += vb
                         visible += 1
-            area = (min(y1, height) - y0) * (min(x1, width) - x0)
+            area = (y1 - y0) * (x1 - x0)
             if area and visible / area >= _ALPHA_CUTOFF:
                 row.append((red // visible, green // visible, blue // visible))
             else:
@@ -290,7 +326,7 @@ def _render(columns: int, use_color: bool, use_unicode: bool) -> str:
 def render_mascot(
     *,
     color: bool | None = None,
-    stream: TextIO | None = None,
+    stream: TextIOBase | None = None,
     unicode: bool | None = None,
     columns: int = HELP_COLUMNS,
     width: int | None = None,

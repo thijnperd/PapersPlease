@@ -10,11 +10,13 @@ but the layout stays, so logs remain readable.
 from __future__ import annotations
 
 from collections.abc import Sequence
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from . import ui
 from .models import Paper
-from .pipeline import Finding, Report
+
+if TYPE_CHECKING:
+    from .pipeline import Finding, Report
 
 BUCKET_TITLES = {
     "in_scope": "IN SCOPE",

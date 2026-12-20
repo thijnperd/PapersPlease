@@ -16,9 +16,10 @@ from __future__ import annotations
 import re
 from collections.abc import Iterable, Sequence
 
+from .constants import PAPER_TYPES
 from .models import Paper
 
-TYPES = ("journal", "conference", "preprint", "book", "other")
+TYPES = PAPER_TYPES
 
 _ALIASES = {
     "article": "journal",

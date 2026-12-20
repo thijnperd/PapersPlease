@@ -14,6 +14,7 @@ import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
 
 from .config import Settings
+from .constants import SOURCE_INFO
 from .models import Paper, ScopeSpec, norm_doi
 from .net import FetchError, fetch, fetch_json, query_url
 
@@ -552,35 +553,6 @@ def expand_citations(
             deduped[key] = paper
     note = "; ".join(dict.fromkeys(notes)) or None
     return list(deduped.values())[:limit], note
-
-
-SOURCE_INFO = {
-    "europepmc": {
-        "label": "Europe PMC",
-        "key_env": "",
-        "note": "abstracts, full text, citation graph",
-    },
-    "crossref": {
-        "label": "Crossref",
-        "key_env": "",
-        "note": "DOI metadata; polite pool",
-    },
-    "arxiv": {
-        "label": "arXiv",
-        "key_env": "",
-        "note": "preprints, abstracts, PDFs",
-    },
-    "semanticscholar": {
-        "label": "Semantic Scholar",
-        "key_env": "PAPERSPLEASE_S2_KEY",
-        "note": "citation counts and venues",
-    },
-    "openalex": {
-        "label": "OpenAlex",
-        "key_env": "PAPERSPLEASE_OPENALEX_KEY",
-        "note": "broad coverage and OA locations",
-    },
-}
 
 
 SEARCHERS = {

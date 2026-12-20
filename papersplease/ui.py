@@ -14,8 +14,7 @@ import shutil
 import sys
 import threading
 import time
-from dataclasses import dataclass
-from typing import TextIO
+from io import TextIOBase
 
 _ANSI = re.compile(r"\x1b(?:\[[0-9;?]*[a-zA-Z]|\][^\x1b\x07]*(?:\x1b\\|\x07))")
 _ANSI_TOKEN_RE = re.compile(r"(\x1b(?:\[[0-9;?]*[a-zA-Z]|\][^\x1b\x07]*(?:\x1b\\|\x07)))")
@@ -36,11 +35,11 @@ _CODES = {
 _WIN_VT_CACHE: dict[int, bool] = {}
 
 
-def _stream(stream: TextIO | None = None) -> TextIO:
+def _stream(stream: TextIOBase | None = None) -> TextIOBase:
     return stream if stream is not None else sys.stdout
 
 
-def _enable_windows_vt(stream: TextIO | None = None) -> bool:
+def _enable_windows_vt(stream: TextIOBase | None = None) -> bool:
     """Enable ANSI Virtual Terminal Processing on Windows conhost/cmd.exe.
 
     On Windows 10/11 legacy cmd.exe, ANSI escapes render as raw ``←[1m`` unless
@@ -84,14 +83,14 @@ def _enable_windows_vt(stream: TextIO | None = None) -> bool:
     return ok
 
 
-def vt_enabled(stream: TextIO | None = None) -> bool:
+def vt_enabled(stream: TextIOBase | None = None) -> bool:
     """True when ``stream`` is a TTY that understands ANSI VT escape codes."""
     if os.environ.get("TERM", "").lower() == "dumb":
         return False
     return _enable_windows_vt(stream)
 
 
-def color_enabled(stream: TextIO | None = None) -> bool:
+def color_enabled(stream: TextIOBase | None = None) -> bool:
     """Resolve the colour mode: explicit env var, NO_COLOR, then TTY + VT."""
     mode = os.environ.get("PAPERSPLEASE_COLOR", "auto").strip().lower()
     if mode in {"never", "0", "false", "no", "off"}:
@@ -112,7 +111,7 @@ def color_enabled(stream: TextIO | None = None) -> bool:
     return True
 
 
-def _is_legacy_win_console(stream: TextIO | None = None) -> bool:
+def _is_legacy_win_console(stream: TextIOBase | None = None) -> bool:
     """True when running in legacy Windows conhost rather than WT or a pipe."""
     if sys.platform != "win32":
         return False
@@ -125,7 +124,7 @@ def _is_legacy_win_console(stream: TextIO | None = None) -> bool:
     )
 
 
-def unicode_enabled(stream: TextIO | None = None) -> bool:
+def unicode_enabled(stream: TextIOBase | None = None) -> bool:
     mode = os.environ.get("PAPERSPLEASE_ASCII", "").strip().lower()
     if mode in {"1", "true", "yes", "on"}:
         return False
@@ -149,7 +148,7 @@ class Progress:
     stderr is not a terminal this is a no-op, which is exactly what logs want.
     """
 
-    def __init__(self, label: str, *, stream: TextIO | None = None):
+    def __init__(self, label: str, *, stream: TextIOBase | None = None):
         self.label = label
         self.stream = stream or sys.stderr
         self.enabled = bool(getattr(self.stream, "isatty", lambda: False)())
@@ -184,7 +183,7 @@ class Progress:
         self.stream.flush()
 
 
-def progress(label: str, *, stream: TextIO | None = None) -> Progress:
+def progress(label: str, *, stream: TextIOBase | None = None) -> Progress:
     return Progress(label, stream=stream)
 
 
@@ -202,7 +201,7 @@ class LivePanel:
         subtitle: str = "",
         stages: list[tuple[str, str]] | None = None,
         *,
-        stream: TextIO | None = None,
+        stream: TextIOBase | None = None,
         clear_on_exit: bool = True,
         show_brand: bool = True,
     ):
@@ -443,19 +442,49 @@ def live_panel(
     subtitle: str = "",
     stages: list[tuple[str, str]] | None = None,
     *,
-    stream: TextIO | None = None,
+    stream: TextIOBase | None = None,
 ) -> LivePanel:
     return LivePanel(title, subtitle, stages, stream=stream)
 
 
-@dataclass(frozen=True)
 class Theme:
-    enabled: bool = False
-    unicode: bool = True
-    rich_unicode: bool = True
+    """Immutable colour and glyph settings for one output stream."""
+
+    __slots__ = ("enabled", "unicode", "rich_unicode")
+
+    def __init__(
+        self,
+        enabled: bool = False,
+        unicode: bool = True,
+        rich_unicode: bool = True,
+    ) -> None:
+        object.__setattr__(self, "enabled", enabled)
+        object.__setattr__(self, "unicode", unicode)
+        object.__setattr__(self, "rich_unicode", rich_unicode)
+
+    def __setattr__(self, name: str, value: object) -> None:
+        raise AttributeError("Theme is immutable")
+
+    def __repr__(self) -> str:
+        return (
+            f"Theme(enabled={self.enabled!r}, unicode={self.unicode!r}, "
+            f"rich_unicode={self.rich_unicode!r})"
+        )
+
+    def __eq__(self, other: object) -> bool:
+        if not isinstance(other, Theme):
+            return NotImplemented
+        return (self.enabled, self.unicode, self.rich_unicode) == (
+            other.enabled,
+            other.unicode,
+            other.rich_unicode,
+        )
+
+    def __hash__(self) -> int:
+        return hash((self.enabled, self.unicode, self.rich_unicode))
 
     @classmethod
-    def auto(cls, stream: TextIO | None = None) -> Theme:
+    def auto(cls, stream: TextIOBase | None = None) -> Theme:
         uni = unicode_enabled(stream)
         return cls(
             enabled=color_enabled(stream),

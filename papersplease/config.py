@@ -6,6 +6,8 @@ import os
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from .constants import FORMATS, PAPER_TYPES
+
 DEFAULT_SOURCES = ("europepmc", "crossref", "semanticscholar", "arxiv", "openalex")
 
 DEFAULT_MIRRORS = (

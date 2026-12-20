@@ -15,6 +15,7 @@ import re
 import unicodedata
 from collections.abc import Iterable, Sequence
 
+from .config import FORMATS
 from .models import Paper
 from .pipeline import Finding
 
@@ -155,7 +156,6 @@ def to_csl_json(items: Sequence[Finding | Paper]) -> str:
     return json.dumps(records, ensure_ascii=False, indent=2) + "\n"
 
 
-FORMATS = ("text", "md", "json", "bibtex", "ris", "csljson")
 
 
 def render(items: Sequence[Finding | Paper], fmt: str) -> str:
