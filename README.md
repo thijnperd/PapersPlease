@@ -112,8 +112,8 @@ run `papersplease` with no arguments, `papersplease tui`, or `papersplease find 
 
 `--out` writes plain, 96-column text. The same renderer drives `explain`, `check`, `read`,
 `providers`, `mirrors` and `download`, so the layout does not change from command to command.
-`papersplease --help` shows the mascot, groups the commands by task, and lists one runnable
-example per command. `papersplease mascot` shows Police Little Pierre on his own, rendered
+`papersplease --help` shows the mascot, groups the commands by task, lists one runnable
+example per command, and ends with an about note and a "Made by Thijn Köhne" link to the portfolio. `papersplease mascot` shows Police Little Pierre on his own, rendered
 from `docs/mascot.png` as true-colour half blocks (with plain and ASCII fallbacks).
 
 ### Screenshots

@@ -99,6 +99,9 @@ class HelpFormattingTests(unittest.TestCase):
             self.assertIn(group, out)
         for command in COMMANDS:
             self.assertIn(f"papersplease {command}", out)
+        self.assertIn("about:", out)
+        self.assertIn("Made by Thijn Köhne", out)
+        self.assertIn("https://thijnperd.github.io", out)
         for line in out.splitlines():
             self.assertLessEqual(len(line), 80, line)
 

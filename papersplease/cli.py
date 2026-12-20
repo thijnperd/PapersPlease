@@ -41,6 +41,13 @@ from .sources import SOURCE_INFO, arxiv_id, fetch_by_arxiv, fetch_by_doi, resolv
 
 _COMMANDS = {"find", "check", "read", "download", "explain", "providers", "mirrors", "tui", "mascot", "mcp"}
 
+_ABOUT_TEXT = (
+    "PapersPlease searches five literature APIs, reads each paper, and checks that it "
+    "matches your research question before it gives you open-access and Sci-Hub links. "
+    "It also runs as an MCP server for AI agents."
+)
+_MADE_BY = "Made by Thijn K\u00f6hne  \u00b7  https://thijnperd.github.io"
+
 _HELP_GROUPS = (
     (
         "search and screen",
@@ -166,6 +173,11 @@ class _CliParser(argparse.ArgumentParser):
         lines.append("options:")
         lines.append("  -h, --help   show this help message and exit")
         lines.append("  --version    show program's version number and exit")
+        lines.append("")
+        lines.append("about:")
+        about_width = max(20, min(width, 96))
+        lines.extend(ui.wrap(_ABOUT_TEXT, about_width, initial="  ", subsequent="  "))
+        lines.extend(ui.wrap(_MADE_BY, about_width, initial="  ", subsequent="  "))
         lines.append("")
         lines.append("Run 'papersplease COMMAND --help' for the options of one command.")
         return "\n".join(lines) + "\n"
