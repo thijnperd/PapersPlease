@@ -159,13 +159,19 @@ Launch with `papersplease` (no arguments on a TTY), `papersplease tui [intent]`,
 ```bash
 git clone https://github.com/thijnperd/PapersPlease
 cd PapersPlease
-pip install -e .          # or: pipx install .
+python -m venv .venv
+source .venv/bin/activate  # PowerShell uses .venv\Scripts\Activate.ps1
+python -m pip install .
+papersplease --version
+papersplease explain "muscle strength in older adults"
 ```
 
-Only optional extra: full-text PDF extraction.
+For an isolated CLI on your PATH, use `pipx install .` from the checkout.
+For development, use an editable install as shown under [Tests](#tests).
+Full-text PDF extraction is optional.
 
 ```bash
-pip install -e '.[pdf]'
+python -m pip install '.[pdf]'
 ```
 
 ## Quick start
@@ -569,7 +575,7 @@ docs/
 
 ```bash
 pip install -e ".[dev]"
-python -m ruff check papersplease tests benchmarks
+python -m ruff check papersplease tests benchmarks scripts
 python -m pytest -q
 # or with stdlib only:
 python -m unittest discover -s tests
@@ -590,6 +596,23 @@ Run `python -m benchmarks.relevance` from the checkout. The
 [benchmark report](benchmarks/README.md) includes judgments, baseline predictions,
 confusion matrices, held-out results and remaining errors. The 64 scenarios are
 synthetic and measure screening only. No API key, search or downloads are involved.
+
+### Distribution checks
+
+In a fresh checkout with one version in `dist/`, run the same checks as CI.
+
+```bash
+python -m pip install build twine
+python -m build
+python -m twine check --strict dist/*
+python scripts/check_dist.py
+```
+
+The build produces a source archive and builds the wheel from it. The script
+installs each in a separate temporary environment outside the checkout and runs
+`pip check`, version, packaged image, CLI and MCP checks. The wheel install uses
+no package index. Building from source needs access to the build dependencies.
+These checks do not publish artifacts.
 
 ## Verified, and what is not
 
