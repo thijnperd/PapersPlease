@@ -6,7 +6,7 @@ import os
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from .constants import FORMATS, PAPER_TYPES
+from .constants import FORMATS, PAPER_TYPES  # noqa: F401 - public re-export
 
 DEFAULT_SOURCES = ("europepmc", "crossref", "semanticscholar", "arxiv", "openalex")
 

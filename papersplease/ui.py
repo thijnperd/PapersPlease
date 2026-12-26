@@ -450,7 +450,7 @@ def live_panel(
 class Theme:
     """Immutable colour and glyph settings for one output stream."""
 
-    __slots__ = ("enabled", "unicode", "rich_unicode")
+    __slots__ = ("enabled", "rich_unicode", "unicode")
 
     def __init__(
         self,

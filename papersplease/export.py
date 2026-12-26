@@ -15,7 +15,7 @@ import re
 import unicodedata
 from collections.abc import Iterable, Sequence
 
-from .config import FORMATS
+from .constants import FORMATS  # noqa: F401 - public re-export
 from .models import Paper
 from .pipeline import Finding
 

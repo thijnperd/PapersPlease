@@ -14,7 +14,7 @@ import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
 
 from .config import Settings
-from .constants import SOURCE_INFO
+from .constants import SOURCE_INFO  # noqa: F401 - public re-export
 from .models import Paper, ScopeSpec, norm_doi
 from .net import FetchError, fetch, fetch_json, query_url
 

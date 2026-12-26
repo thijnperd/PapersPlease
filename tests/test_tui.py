@@ -162,6 +162,15 @@ class TuiAppTests(unittest.TestCase):
 
 
 class CliFindArgsTests(unittest.TestCase):
+    def test_interactive_start_without_arguments(self):
+        with (
+            patch.object(ui, "vt_enabled", return_value=True),
+            patch("sys.stdin.isatty", return_value=True),
+            patch("papersplease.tui.run_tui", return_value=0) as run_tui,
+        ):
+            self.assertEqual(cli.main([]), 0)
+            run_tui.assert_called_once()
+
     def test_find_parser_has_require_in_and_interactive(self):
         parser = cli.build_parser()
         args = parser.parse_args(

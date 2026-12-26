@@ -19,10 +19,14 @@ import math
 import os
 import shutil
 import sys
+from typing import TYPE_CHECKING
 
 from . import __version__, ui
 from .constants import FORMATS, PAPER_TYPES
 from .mascot import HELP_COLUMNS, LARGE_COLUMNS, MASCOT_NAME, render_mascot
+
+if TYPE_CHECKING:
+    from .config import Settings
 
 # Loaded on first use: importing the pipeline pulls in urllib, http.client and
 # email, which costs about a third of a second on every CLI start.
@@ -763,7 +767,7 @@ def main(argv: list[str] | None = None) -> int:
         if ui.vt_enabled(sys.stdout) and getattr(sys.stdin, "isatty", lambda: False)():
             from .tui import run_tui
 
-            return run_tui(settings=Settings.from_env())
+            return run_tui()
         parser.print_help()
         return 0
     if argv[0] == "check":
