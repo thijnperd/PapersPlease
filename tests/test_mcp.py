@@ -290,7 +290,7 @@ class CliSmokeTests(unittest.TestCase):
             completed = subprocess.run(
                 [sys.executable, "-m", "papersplease", "check", "muscle strength in older adults", name],
                 capture_output=True,
-                text=True,
+                encoding="utf-8",
                 cwd=str(REPO_ROOT),
                 timeout=60,
                 check=False,
