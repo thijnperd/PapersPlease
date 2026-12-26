@@ -284,7 +284,7 @@ score ×= 0.78 if the title names no facet
 score ×= 0.90 if no abstract or full-text excerpt is available
 ```
 
-Six guards turn that score into a verdict:
+Seven guards turn that score into a verdict.
 
 1. **Coverage ≥ `--min-scope`** (default `0.70`) and at least two facets matched.
 2. **Head concept present.** No `strength`, no "in scope" — however much muscle the paper
@@ -300,11 +300,18 @@ Six guards turn that score into a verdict:
 5. **Causal direction (`X -> Y`).** Intents like `"influence of bad diet on diabetes type 1"`
    extract a directional relation (`unhealthy diet → type 1 diabetes`). Papers studying the
    reverse direction (`diabetes → eating habits`) are rejected to `out_of_scope`;
-   descriptive-only titles without a forward causal link are demoted to `adjacent`.
+   descriptive titles and cross-sectional or association-only reports without directional
+   evidence are demoted to `adjacent`. A forward test in the abstract can resolve an
+   ambiguous title. Longitudinal and trial cues spare ambiguous associations from this
+   extra check.
 6. **Domain sense & subtype disambiguation.** Polysemous terms like `hypertrophy` paired with
    training or exercise automatically exclude cardiac and organ hypertrophy
    (`left ventricular hypertrophy`, `cardiac hypertrophy`, etc.) unless asked for, and
    `type 1 diabetes` rejects titles exclusively about `type 2` or gestational diabetes.
+7. **Older adults.** When both `older` and `adult` are requested, a generic age mention
+   or "aged 21" cannot qualify by itself. The screener looks for older-cohort wording
+   or explicit numeric age cues such as "aged 65". The numeric heuristic starts at 60
+   and can miss unconventional age ranges. Check ambiguous records manually.
 
 Results are ranked bucket-first (`in_scope → adjacent → rejected`), then by blended score,
 citations, and recency.
@@ -550,7 +557,8 @@ papersplease/
   render.py      # terminal and Markdown reports
   cli.py         # the `papersplease` command
   mcp_server.py  # zero-dependency MCP stdio server
-tests/           # 236 unittest/integration cases, no network required
+tests/           # unit and integration cases, no network required
+benchmarks/      # fixed synthetic relevance cases and offline evaluator
 docs/
   examples/      # refs.txt and an MCP stdio session you can run
   mascot.png     # Police Little Pierre, the PapersPlease mascot, for the README
@@ -561,13 +569,13 @@ docs/
 
 ```bash
 pip install -e ".[dev]"
-python -m ruff check papersplease tests
+python -m ruff check papersplease tests benchmarks
 python -m pytest -q
 # or with stdlib only:
 python -m unittest discover -s tests
 ```
 
-236 tests, no network. They cover facet parsing, mascot rendering and help, causal direction extraction, domain sense
+The offline tests cover facet parsing, mascot rendering and help, causal direction extraction, domain sense
 disambiguation, the negation rules above, date handling, specificity and bucket-first ranking,
 source query formatting and payload parsing with recorded fixtures, batched abstract enrichment,
 de-duplication across multiple DOIs sharing a title, preprint vs. journal merge precedence,
@@ -575,6 +583,13 @@ word-boundary author/venue filters, URL resolution (embedded DOI, PubMed, PMC, p
 mirror health classification, safe download, binary HTTP caching, real `cp1252` stdio CLI/MCP
 pipes and malformed JSON-RPC recovery, the pipeline end-to-end with fake sources, the interactive
 TUI + `LivePanel` glyph fallback & narrow keybar wrapping, and the full MCP protocol.
+
+### Relevance benchmark
+
+Run `python -m benchmarks.relevance` from the checkout. The
+[benchmark report](benchmarks/README.md) includes judgments, baseline predictions,
+confusion matrices, held-out results and remaining errors. The 64 scenarios are
+synthetic and measure screening only. No API key, search or downloads are involved.
 
 ## Verified, and what is not
 

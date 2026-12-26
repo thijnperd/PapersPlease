@@ -91,6 +91,24 @@ _DIET_REVERSE_ALIASES = (
 
 _DIABETES_REVERSE_ALIASES = ("diabetes", "diabetes mellitus", "diabetic")
 
+# "aged" and "old" are also parts of ordinary age reports ("aged 21",
+# "21-year-old"). Require an actual older cohort cue for older-adult queries.
+# Sixty is a lexical heuristic for numeric ages, not an eligibility cutoff.
+_SENIOR_AGE = r"(?:[6-9]\d|1[01]\d)"
+_OLDER_ADULT_EVIDENCE = re.compile(
+    rf"\b(?:older|elderly|seniors?|geriatric|advanced age|old age|"
+    rf"the aged|ageing adults?|aging adults?|"
+    rf"(?<!year )(?<!years )(?<!yr )(?<!yrs )old (?:adults?|men|women|people)|"
+    rf"age[ds]? (?:of |over |at least )?{_SENIOR_AGE}|"
+    rf"{_SENIOR_AGE} (?:years?|yrs?) old)\b"
+)
+_ASSOCIATION = re.compile(
+    r"\b(?:associations?|associated with|correlations?|correlated with)\b"
+)
+_FOLLOW_UP = re.compile(
+    r"\b(?:prospective|longitudinal|incident|subsequent|follow up|randomi[sz]ed)\b"
+)
+
 _BUCKET_ORDER = {"in_scope": 0, "adjacent": 1, "out_of_scope": 2}
 
 
@@ -210,6 +228,20 @@ def _check_direction(
     if title_desc:
         raw_t = sentence_pairs[0][0] if sentence_pairs else ""
         return "descriptive", f"describes {src_label} in {dst_label} without clear {src_label} -> {dst_label} effect", raw_t
+    # Do not penalise an unclear title if the abstract supplies direction
+    # (above) or suggests a design that could establish temporal order.
+    if any(_FOLLOW_UP.search(text) for _, text in sentence_pairs):
+        return "ambiguous", "", ""
+    # A correlation between unrelated covariates elsewhere isn't enough.
+    if any(
+        "cross sectional" in text or (
+            _ASSOCIATION.search(text)
+            and re.search(rf"\b(?:{src_rev_alt})\b", text)
+            and re.search(rf"\b(?:{dst_rev_alt})\b", text)
+        )
+        for _, text in sentence_pairs
+    ):
+        return "descriptive", f"association without clear direction ({src_label} -> {dst_label})", ""
     return "ambiguous", "", ""
 
 
@@ -262,8 +294,14 @@ def screen_one(paper: Paper, spec: ScopeSpec) -> Verdict:
     best_sentence_weight = 0.0
     best_sentence_raw = ""
 
+    older_adults = {"older", "adult"}.issubset(spec.facet_names())
+    facet_patterns = {}
     for facet in spec.facets:
-        patterns = [_pattern(t) for t in facet.terms]
+        if older_adults and facet.name == "older":
+            patterns = [_OLDER_ADULT_EVIDENCE]
+        else:
+            patterns = [_pattern(t) for t in facet.terms]
+        facet_patterns[facet.name] = patterns
         in_title = any(_hit(p, title) for p in patterns)
         in_keywords = any(_hit(p, keywords) for p in patterns)
         in_body = any(_hit(p, body) for p in patterns)
@@ -282,7 +320,7 @@ def screen_one(paper: Paper, spec: ScopeSpec) -> Verdict:
             covered = 0.0
             names: list[str] = []
             for facet in spec.facets:
-                if any(_hit(_pattern(t), sentence) for t in facet.terms):
+                if any(_hit(pattern, sentence) for pattern in facet_patterns[facet.name]):
                     covered += facet.weight
                     names.append(facet.name)
             if covered > best_sentence_weight:
@@ -445,6 +483,7 @@ def screen_one(paper: Paper, spec: ScopeSpec) -> Verdict:
         and head_present
         and cooccur
         and anchor_ok
+        and not (older_adults and "older" in missing)
     ):
         verdict.bucket = "in_scope"
         verdict.in_scope = True

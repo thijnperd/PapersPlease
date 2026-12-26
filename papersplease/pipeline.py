@@ -199,12 +199,13 @@ def _screen_all(papers: Sequence[Paper], spec: ScopeSpec, caches: store.Caches) 
     """Screen papers, reusing a stored verdict when the paper and scope match."""
     verdicts: list[Verdict] = []
     for paper in papers:
-        cached = caches.get_verdict(spec, paper.key())
+        key = store.screening_key(paper)
+        cached = caches.get_verdict(spec, key)
         if cached is not None:
             verdicts.append(cached)
             continue
         verdict = screening.screen_one(paper, spec)
-        caches.put_verdict(spec, paper.key(), verdict)
+        caches.put_verdict(spec, key, verdict)
         verdicts.append(verdict)
     return verdicts
 

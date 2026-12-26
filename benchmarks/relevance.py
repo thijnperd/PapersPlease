@@ -63,12 +63,14 @@ def main():
             print(key, label, sep="\t")
         return
     print("Synthetic cases. Matrix rows = gold, columns = prediction. Order:", *LABELS)
-    for split in ([args.split] if args.split else [*SPLITS, "all"]):
+    for split in [args.split] if args.split else [*SPLITS, "all"]:
         subset = [r for r in rows if split == "all" or r["split"] == split]
         scores = metrics(subset, predictions)
-        print(f"{split} n={len(subset)} precision={scores['precision']:.3f} "
-              f"recall={scores['recall']:.3f} F1={scores['f1']:.3f} "
-              f"exact={scores['correct']}/{len(subset)} matrix={scores['matrix']}")
+        print(
+            f"{split} n={len(subset)} precision={scores['precision']:.3f} "
+            f"recall={scores['recall']:.3f} F1={scores['f1']:.3f} "
+            f"exact={scores['correct']}/{len(subset)} matrix={scores['matrix']}"
+        )
     for row in rows:
         pred = predictions[row["id"]]
         if pred != row["gold"]:

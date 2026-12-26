@@ -25,13 +25,20 @@ from pathlib import Path
 from typing import Any
 
 from .config import Settings
-from .models import ScopeSpec, Verdict
+from .models import Paper, ScopeSpec, Verdict
 
 VERDICT_TTL = 30 * 24 * 3600.0
 ACCESS_TTL = 6 * 3600.0
 # Bump when the screening rules change: a cached verdict is only valid for the
 # rules that produced it, so the version is part of the cache key.
-SCREENING_VERSION = 3
+SCREENING_VERSION = 4
+
+
+def screening_key(paper: Paper) -> str:
+    """A stable paper ID alone cannot distinguish newly supplied evidence."""
+    fields = (paper.doi, paper.title, paper.year, paper.abstract, paper.excerpt,
+              paper.keywords, paper.concepts)
+    return hashlib.sha256(json.dumps(fields, ensure_ascii=False).encode()).hexdigest()
 
 
 def fingerprint(spec: ScopeSpec) -> str:

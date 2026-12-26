@@ -61,3 +61,27 @@ git archive ee67f56d9d22b8ad3ea719fa6b6adbd95d36f008 papersplease | tar -x -C "$
 cp -R benchmarks "$base/"
 (cd "$base" && python -m benchmarks.relevance --predictions) | diff -u benchmarks/baseline.tsv -
 ```
+
+## Results
+
+Same corpus and settings before and after the age and directional evidence checks.
+The development baseline produced nine false positives. Three were association
+or cross-sectional reports and three had missing or misleading age evidence.
+Those six motivated the changes. Held-out predictions were inspected only after
+choosing the rules. These cases are now public regression tests.
+
+| Split | Rules | Precision | Recall | F1 | False positives | Exact | Matrix |
+|---|---|---:|---:|---:|---:|---:|---|
+| Dev | baseline | .625 | 1.000 | .769 | 9 | 31/40 | 15,0,0 / 8,6,0 / 1,0,10 |
+| Dev | revised | .833 | 1.000 | .909 | 3 | 37/40 | 15,0,0 / 2,12,0 / 1,0,10 |
+| Held out | baseline | .643 | 1.000 | .783 | 5 | 16/24 | 9,0,0 / 5,2,1 / 0,2,5 |
+| Held out | revised | 1.000 | 1.000 | 1.000 | 0 | 21/24 | 9,0,0 / 0,7,1 / 0,2,5 |
+| All | baseline | .632 | 1.000 | .774 | 14 | 47/64 | 24,0,0 / 13,8,1 / 1,2,15 |
+| All | revised | .889 | 1.000 | .941 | 3 | 58/64 | 24,0,0 / 2,19,1 / 1,2,15 |
+
+The screener still accepts prognosis with incidental diagnosis (p4), an electrical
+transformer (p5) and training without the requested growth outcome (h6). It rejects
+an exercise-only lead (a7) and keeps two unrelated records as adjacent (g8, r7).
+The held-out sample has only nine positives and shares failure patterns with
+development. Broader independent annotation would be needed to estimate recall
+loss from e.g. diverse age descriptions or direction implied by study design.
