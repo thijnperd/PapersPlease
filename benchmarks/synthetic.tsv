@@ -1,0 +1,65 @@
+id	split	intent	year	title	abstract	gold	rationale
+s1	dev	effect of sleep on depression	2021	Sleep duration predicts depression at follow-up	Participants completed a sleep diary before symptom assessment.	in_scope	Sleep predicts the later outcome.
+s2	dev	effect of sleep on depression	2020	Depression and sleep in shift workers	We tested whether sleep loss affects depressive symptoms. No difference emerged.	in_scope	Null results still test the requested direction.
+s3	dev	effect of sleep on depression	2023	Depression disrupts sleep in shift workers	We followed diagnosed workers for a year and scored their rest.	out_of_scope	Sleep is the outcome.
+s4	dev	effect of sleep on depression	2020	Sleep and depression in adolescence	A cross-sectional survey estimated the correlation between sleep duration and depression.	adjacent	Correlation alone gives no direction.
+s5	dev	effect of sleep on depression	2021	Association between depression and sleep quality		adjacent	The title supplies no direction.
+s6	dev	effect of sleep on depression	2024	Timing of sleep in patients with depression	A descriptive survey tabulated bedtimes.	adjacent	Describes a clinical group only.
+s7	dev	effect of sleep on depression	2022	Treatment of seasonal anxiety	We compared two counseling formats.	out_of_scope	Neither requested variable is studied.
+s8	dev	effect of sleep on depression	2025	Depression following sleep disruption	We estimated the risk of depression after sleep restriction.	in_scope	Follows the exposed group for the outcome.
+m1	dev	muscle strength in older adults	2018	Muscle strength during retirement in elderly men	We measured grip force at two visits.	in_scope	Assesses muscular force in older men.
+m2	dev	muscle strength in older adults	2021	Muscle strength in college athletes	Participants aged 19 to 22 years completed a lifting test.	adjacent	The cohort is young.
+m3	dev	muscle strength in older adults	2023	Variation in muscle strength across adulthood	Adults aged 68–82 years underwent dynamometry.	in_scope	The reported age interval qualifies.
+m4	dev	muscle strength in older adults	2019	Muscle strength and endurance in young women	Twenty-year-old participants repeated each test.	adjacent	Only young women were tested.
+m5	dev	muscle strength in older adults	2020	Muscle strength in adults by occupation	Volunteers reported their employment history.	adjacent	Older participants are unconfirmed.
+m6	dev	muscle strength in older adults	2021	Muscle composition in older adults	Magnetic resonance imaging measured volume alone.	adjacent	Composition is related but strength is missing.
+m7	dev	muscle strength in older adults	2024	Muscle strength in younger and older adults	Women aged 21 and 75 years followed the same protocol.	in_scope	Includes a qualifying comparison group.
+m8	dev	muscle strength in older adults	2020	Survey design for urban planners	Municipalities compared road maps.	out_of_scope	Unrelated discipline.
+p1	dev	machine learning for cancer diagnosis since 2020	2020	Machine learning for early cancer diagnosis	Image classifiers were validated against biopsy results.	in_scope	Diagnosis is evaluated at the lower date boundary.
+p2	dev	machine learning for cancer diagnosis since 2020	2024	Neural networks for tumour diagnosis	We benchmarked a classifier for detecting tumours.	in_scope	A diagnostic ML model for tumours.
+p3	dev	machine learning for cancer diagnosis since 2020	2019	Deep learning for cancer diagnosis	We classified screening images.	out_of_scope	Predates the window.
+p4	dev	machine learning for cancer diagnosis since 2020	2022	Machine learning for cancer prognosis	Survival was predicted after diagnosis.	adjacent	Prognosis is the endpoint and diagnosis is background.
+p5	dev	machine learning for cancer diagnosis since 2020	2023	Transformer fault diagnosis in hospital electrical systems	A cancer center replaced a transformer after a voltage surge.	out_of_scope	Transformer refers to equipment.
+p6	dev	machine learning for cancer diagnosis since 2020	2020	Diagnosis of cancer in rural practice	We compared two manual checklists.	adjacent	No learning algorithm was studied.
+p7	dev	machine learning for cancer diagnosis since 2020	2021	Deep learning in radiology	We tested machine learning for cancer diagnosis across five hospitals.	in_scope	The abstract specifies the diagnostic task.
+p8	dev	machine learning for cancer diagnosis since 2020	2025	Plant care in arid regions	A handbook of irrigation methods.	out_of_scope	No relevant content.
+d1	dev	impact of diet on type 2 diabetes	2020	Impact of diet on type 2 diabetes onset	We tracked new cases among participants with different diets.	in_scope	Direct dietary exposure and specified subtype.
+d2	dev	impact of diet on type 2 diabetes	2019	Type 2 diabetes alters diet quality	Eating habits changed after diagnosis.	out_of_scope	The diagnosis drives food choices.
+d3	dev	impact of diet on type 2 diabetes	2020	Diet and type 1 diabetes	We examined dietary patterns prior to onset.	out_of_scope	The wrong subtype was studied.
+d4	dev	impact of diet on type 2 diabetes	2022	Diet and type 2 diabetes	A cross-sectional study compared prevalence across diet groups.	adjacent	No temporal or directional test is specified.
+d5	dev	impact of diet on type 2 diabetes	2023	Association between diet and type 2 diabetes in a cohort	We examined whether diet predicts incident type 2 diabetes.	in_scope	The abstract resolves an ambiguous title.
+d6	dev	impact of diet on type 2 diabetes	2024	Diet in adults with type 2 diabetes	We recorded meal frequency.	adjacent	Describes food intake only.
+d7	dev	impact of diet on type 2 diabetes	2024	Diet and type 2 diabetes risk	Participants reported diet before surveillance for new diagnoses.	in_scope	Diet precedes incident disease.
+d8	dev	impact of diet on type 2 diabetes	2020	Air pollution and urban travel	We analyzed bus timetables.	out_of_scope	Unrelated topic.
+h1	dev	resistance training for hypertrophy in young adults	2021	Resistance training and skeletal muscle hypertrophy in young adults	We compared two lifting programs.	in_scope	Names training outcome and cohort.
+h2	dev	resistance training for hypertrophy in young adults	2017	Resistance training and cardiac hypertrophy in young adults	Echocardiography quantified ventricular changes.	out_of_scope	Wrong organ.
+h3	dev	resistance training for hypertrophy in young adults	2022	Weight training for muscle growth in university students	We measured muscle thickness.	in_scope	College cohort and relevant exercise outcome.
+h4	dev	resistance training for hypertrophy in young adults	2023	Resistance training and hypertrophy in older adults	Only elderly volunteers were eligible.	adjacent	Wrong age group.
+h5	dev	resistance training for hypertrophy in young adults	2019	Hypertrophy in young adults after cycling	Participants completed an aerobic program.	adjacent	The training modality differs.
+h6	dev	resistance training for hypertrophy in young adults	2020	Resistance training in young adults	We measured strength and attendance.	adjacent	No hypertrophy measurement.
+h7	dev	resistance training for hypertrophy in young adults	2022	Resistance training in young adult swimmers	We measured muscle hypertrophy in the shoulder after lifting.	in_scope	Abstract confirms growth outcome.
+h8	dev	resistance training for hypertrophy in young adults	2021	Gravity waves in the upper atmosphere	Satellite observations were compared.	out_of_scope	Unrelated topic.
+a1	heldout	effect of exercise on anxiety	2024	Exercise improves anxiety in students	Participants were randomized to running or usual activities.	in_scope	The intervention targets anxiety.
+a2	heldout	effect of exercise on anxiety	2022	Anxiety and exercise	We estimated a cross-sectional association using a questionnaire.	adjacent	Association gives no direction.
+a3	heldout	effect of exercise on anxiety	2021	Anxiety reduces exercise participation	Avoidance was measured after symptom onset.	out_of_scope	Reversed direction.
+a4	heldout	effect of exercise on anxiety	2022	Correlations between exercise and anxiety in schools		adjacent	Correlation only.
+a5	heldout	effect of exercise on anxiety	2019	Exercise and anxiety in nursing staff	A randomized trial measured anxiety after eight weeks of exercise.	in_scope	The intervention precedes symptom measurement.
+a6	heldout	effect of exercise on anxiety	2025	Mental health in marathon runners	Anxiety was predicted by previous exercise duration.	in_scope	Exercise is the predictor.
+a7	heldout	effect of exercise on anxiety	2023	Survey of exercise preferences	Respondents chose preferred sports.	adjacent	Exercise alone is covered.
+a8	heldout	effect of exercise on anxiety	2020	Furniture design for offices	The survey evaluated chair height.	out_of_scope	Unrelated topic.
+g1	heldout	sleep quality in older adults	2023	Sleep quality in older adults after relocation	Participants kept diaries for ten days.	in_scope	Names the endpoint and group.
+g2	heldout	sleep quality in older adults	2020	Sleep quality in student residences	Women aged 18–24 completed a survey.	adjacent	Only young adults were studied.
+g3	heldout	sleep quality in older adults	2021	Sleep quality in adults aged 70 and above	We compared winter and summer sleep.	in_scope	The lower age limit qualifies.
+g4	heldout	sleep quality in older adults	2022	Sleep quality in the workplace	Participants were 25-year-old men.	adjacent	The workers are young.
+g5	heldout	sleep quality in older adults	2023	Sleep quality in elderly women		in_scope	The title identifies both population and outcome.
+g6	heldout	sleep quality in older adults	2022	Sleep quality and work schedules	Adult volunteers reported shift patterns.	adjacent	Age group is unclear.
+g7	heldout	sleep quality in older adults	2018	Water quality in upland rivers	Samples were collected after rain.	out_of_scope	Different sense of quality.
+g8	heldout	sleep quality in older adults	2025	Older adults and urban transit	We measured travel times by bus.	out_of_scope	Only the population aligns.
+r1	heldout	rainfall and crop yield 2018-2022	2018	Rainfall and crop yield on small farms	We followed maize fields across three seasons.	in_scope	Lower boundary and both variables.
+r2	heldout	rainfall and crop yield 2018-2022	2022	Crop yield under changing rainfall	Field trials measured seasonal yield.	in_scope	Upper boundary and both variables.
+r3	heldout	rainfall and crop yield 2018-2022	2023	Crop yield and annual rainfall	A national inventory.	out_of_scope	Too recent.
+r4	heldout	rainfall and crop yield 2018-2022	2017	Rainfall trends and crop yield in drylands	A historical model.	out_of_scope	Too early.
+r5	heldout	rainfall and crop yield 2018-2022	2021	Rainfall and crop diseases	We monitored fungal damage in the field.	adjacent	No yield assessment.
+r6	heldout	rainfall and crop yield 2018-2022	2020	Seasonal rainfall and harvests	Farm records linked rainfall to crop yield.	in_scope	Abstract confirms yield.
+r7	heldout	rainfall and crop yield 2018-2022	2021	Bond yield after rainfall disasters	We evaluated sovereign debt markets.	out_of_scope	Financial yield only.
+r8	heldout	rainfall and crop yield 2018-2022	2022	Crop yield in greenhouse trials	Irrigation was constant across treatments.	adjacent	No rainfall data.
